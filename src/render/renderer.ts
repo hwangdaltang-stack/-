@@ -76,11 +76,15 @@ export class Renderer {
   }
 
   renderNow(): void {
+    const c = this.gl.canvas as HTMLCanvasElement;
+    this.draw(null, c.width, c.height, this.cam, this.dpr, this.mode);
+  }
+
+  private draw(fbo: WebGLFramebuffer | null, w: number, h: number, cam: Camera, dpr: number, mode: RenderMode): void {
     const gl = this.gl;
     if (gl.isContextLost()) return;
-    const c = gl.canvas as HTMLCanvasElement;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, c.width, c.height);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.viewport(0, 0, w, h);
     if (!this.photoTex) {
       gl.clearColor(0.07, 0.07, 0.08, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -97,11 +101,36 @@ export class Renderer {
     bind(1, this.skinTex ?? this.photoTex, 'uSkin');
     bind(2, this.dispTex ?? this.zeroDisp, 'uDisp');
     gl.uniform2f(this.u.uImgSize, this._size.w, this._size.h);
-    gl.uniform3f(this.u.uCam, this.cam.scale, this.cam.tx, this.cam.ty);
-    gl.uniform1f(this.u.uDpr, this.dpr);
-    gl.uniform2f(this.u.uCanvasPx, c.width, c.height);
-    gl.uniform1i(this.u.uMode, this.mode === 'original' ? 1 : 0);
+    gl.uniform3f(this.u.uCam, cam.scale, cam.tx, cam.ty);
+    gl.uniform1f(this.u.uDpr, dpr);
+    gl.uniform2f(this.u.uCanvasPx, w, h);
+    gl.uniform1i(this.u.uMode, mode === 'original' ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  /** 보정본을 사진 원래 크기로 그려 RGBA 픽셀(위쪽 행부터)로 반환 */
+  renderFullSize(): ImageData {
+    const gl = this.gl;
+    const { w, h } = this._size;
+    const tex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+    const fbo = gl.createFramebuffer()!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    this.draw(fbo, w, h, { scale: 1, tx: 0, ty: 0 }, 1, 'edited');
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    const raw = new Uint8Array(w * h * 4);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, raw);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.deleteFramebuffer(fbo);
+    gl.deleteTexture(tex);
+    // 그리기 결과의 0행 = 사진 맨 아래 행 → 위아래 뒤집기
+    const out = new ImageData(w, h);
+    const row = w * 4;
+    for (let y = 0; y < h; y++) out.data.set(raw.subarray((h - 1 - y) * row, (h - y) * row), y * row);
+    return out;
   }
 
   /** 테스트용: 화면 CSS 좌표의 픽셀 [r,g,b,a] */

@@ -9,6 +9,11 @@ export type SkinEdit = { id: number; mask: SkinMask; amount: number /* 0~100 */ 
 
 export const DEFAULT_AMOUNT = 50;
 
+export function unionRect(a: Rect, b: Rect): Rect {
+  const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+}
+
 export function polygonContains(poly: Point[], p: Point): boolean {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -81,6 +86,7 @@ export class SkinTool {
   private nextId = 1;
   private selectedId: number | null = null;
   private pendingFrom = new Map<number, number>();
+  private pendingMask = new Map<number, SkinMask>();
 
   constructor(private layer: SkinLayerLike, private history: History, private onChange: () => void) {}
 
@@ -144,7 +150,44 @@ export class SkinTool {
     });
   }
 
+  /** 직접 잡은 영역을 옮기거나 크기를 바꾸는 동안 실시간 반영 */
+  setMask(id: number, mask: SkinMask): void {
+    const e = this.edits.find((x) => x.id === id);
+    if (!e) return;
+    if (!this.pendingMask.has(id)) this.pendingMask.set(id, e.mask);
+    const old = e.mask;
+    e.mask = mask;
+    this.layer.update(this.edits, unionRect(maskBounds(old), maskBounds(mask)));
+    this.onChange();
+  }
+
+  /** 손을 떼면 이력 1개 */
+  commitMask(id: number): void {
+    const from = this.pendingMask.get(id);
+    this.pendingMask.delete(id);
+    const e = this.edits.find((x) => x.id === id);
+    if (!e || !from || from === e.mask) return;
+    const to = e.mask;
+    this.history.push({
+      bytes: 64,
+      undo: () => {
+        e.mask = from;
+        this.layer.update(this.edits, unionRect(maskBounds(from), maskBounds(to)));
+        this.onChange();
+      },
+      dispose: () => {},
+    });
+  }
+
+  /** 진행 중 이동 취소 */
+  cancelMask(id: number): void {
+    const from = this.pendingMask.get(id);
+    if (from) this.setMask(id, from);
+    this.pendingMask.delete(id);
+  }
+
   clear(): void {
+    this.pendingMask.clear();
     this.edits = [];
     this.selectedId = null;
     this.pendingFrom.clear();

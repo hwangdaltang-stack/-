@@ -43,9 +43,10 @@ test('손가락이 화면 맨 위 근처여도 오류 없이 붓은 화면 안',
   await openWithPhoto(page);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  await page.evaluate(() => { (window as any).__app.settings.offsetPx = 120; });
   const t = await touch(page);
-  await t('touchStart', [{ x: 200, y: 20 }]);
-  await t('touchMove', [{ x: 210, y: 25 }]);
+  await t('touchStart', [{ x: 200, y: 90 }]);   // 위쪽 막대 바로 아래, 붓은 화면 밖으로 나가려 함
+  await t('touchMove', [{ x: 210, y: 95 }]);
   const b = (await page.locator('.brush').boundingBox())!;
   expect(b.y + b.height / 2).toBeCloseTo(0, 0);
   await t('touchEnd', []);
