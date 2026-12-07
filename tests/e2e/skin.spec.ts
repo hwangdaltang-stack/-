@@ -11,12 +11,12 @@ async function open(page: Page) {
   await page.evaluate(() => (window as any).__app.loadUrl('/tests/fixtures/.cache/group.jpg'));
 }
 
-function detect(page: Page, p: { x: number; y: number }) {
-  return page.evaluate(async (pt) => {
+function detect(page: Page, p: { x: number; y: number }, viewRadius = 2000) {
+  return page.evaluate(async ([pt, vr]) => {
     const { initFaceDetector, detectFaceAt } = await import('/src/tools/faceDetect.ts');
     await initFaceDetector();
-    return detectFaceAt((window as any).__app.photo, pt, 2000);
-  }, p);
+    return detectFaceAt((window as any).__app.photo, pt, vr);
+  }, [p, viewRadius] as const);
 }
 
 function inPoly(p: { x: number; y: number }, poly: { x: number; y: number }[]) {
@@ -45,6 +45,14 @@ test('더 작은 얼굴(2.5%, 3.75%)도 잡힌다', async ({ page }) => {
     expect(face, `face at ${f.x},${f.y}`).not.toBeNull();
     expect(inPoly(f, face!.oval)).toBe(true);
   }
+});
+
+test('800% 확대 상태(보이는 반지름 ~53px)에서 얼굴 탭 → 얼굴 반환', async ({ page }) => {
+  await open(page);
+  const f = meta.faces[0];
+  const face = await detect(page, f, 844 / 2 / 8);
+  expect(face).not.toBeNull();
+  expect(inPoly(f, face!.oval)).toBe(true);
 });
 
 test('배경(하늘) 탭 → null', async ({ page }) => {

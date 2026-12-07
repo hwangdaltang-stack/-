@@ -42,6 +42,9 @@ export class LiquifyTool {
 
   constructor(private field: DisplacementField, private history: History, private onChange: () => void) {}
 
+  /** 손가락을 대고 있는 중인가 */
+  get active(): boolean { return this.last !== null; }
+
   begin(screenP: Point, cam: Camera): void {
     this.field.beginStroke();
     this.last = screenToImage(cam, screenP);

@@ -71,3 +71,21 @@ test('움직이지 않은 탭은 이력에 남지 않음', async ({ page }) => {
   await t('touchEnd', []);
   expect(await page.evaluate(() => (window as any).__app.history.canUndo)).toBe(false);
 });
+
+test('밀기 도중 다른 손가락으로 되돌리기를 눌러도 기록이 꼬이지 않음', async ({ page }) => {
+  await setup(page);
+  const t = await touch(page);
+  // 첫 번째 획
+  await t('touchStart', [{ x: 200, y: 300 }]);
+  for (let k = 1; k <= 4; k++) await t('touchMove', [{ x: 200 + 3 * k, y: 300 }]);
+  await t('touchEnd', []);
+  // 두 번째 획 도중 되돌리기 버튼 누름
+  await t('touchStart', [{ x: 202, y: 300 }]);  // 첫 획과 겹치는 자리
+  await t('touchMove', [{ x: 206, y: 300 }]);
+  await page.evaluate(() => (document.querySelector('[aria-label=되돌리기]') as HTMLButtonElement).click());
+  await t('touchMove', [{ x: 212, y: 300 }]);
+  await t('touchEnd', []);
+  // 남은 기록을 모두 되돌리면 변형이 하나도 없어야 함
+  await page.evaluate(() => { const a = (window as any).__app; while (a.history.canUndo) a.undo(); });
+  expect(await nonZero(page)).toEqual([]);
+});

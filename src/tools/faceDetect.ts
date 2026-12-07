@@ -27,6 +27,7 @@ export function initFaceDetector(): Promise<void> {
 }
 
 const DETECT_MAX = 640; // 인식기에 넣는 잘라낸 이미지의 최대 변
+const MIN_FIRST_CROP = 1024; // 첫 잘라내기의 최소 변 (사진 px)
 
 function idx(c: Conn): number[] {
   return [...new Set(c.flatMap((e) => [e.start, e.end]))];
@@ -35,7 +36,7 @@ function idx(c: Conn): number[] {
 /**
  * 탭 점 주변을 큰 정사각형부터 절반씩 줄여가며 잘라 인식한다.
  * 단체사진의 작은 얼굴은 사진 전체로는 놓치기 쉽기 때문.
- * viewRadius = 지금 화면에 보이는 영역의 반지름(사진 px).
+ * viewRadius = 지금 화면에 보이는 영역의 반지름(사진 px). 확대했을 때도 최소 1024px부터 본다.
  */
 export async function detectFaceAt(photo: HTMLCanvasElement, p: Point, viewRadius: number): Promise<Face | null> {
   await initFaceDetector();
@@ -48,7 +49,8 @@ export async function detectFaceAt(photo: HTMLCanvasElement, p: Point, viewRadiu
   const ovalIdx = idx(FaceLandmarker.FACE_LANDMARKS_FACE_OVAL);
 
   const longSide = Math.max(photo.width, photo.height);
-  let side = Math.min(viewRadius * 2, longSide);
+  // 크게 확대한 상태에서도 얼굴 전체가 들어가도록 최소 1024px부터 시작
+  let side = Math.min(Math.max(viewRadius * 2, MIN_FIRST_CROP), longSide);
   const crop = document.createElement('canvas');
   while (side >= 128) {
     const s = Math.round(side);

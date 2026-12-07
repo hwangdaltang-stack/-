@@ -59,7 +59,12 @@ function start(gl: WebGL2RenderingContext, caps: GLCaps) {
   const toolbar = new Toolbar(app, {
     onLoad: (f) => void loadBlob(f).catch((e) => toolbar.toast((e as Error).message)),
     onSave: () => void save(),
-    onUndo: () => { history.undo(); sync(); },
+    onUndo: () => {
+      // 보정 중인 손가락이 있으면 무시 (진행 중인 획의 기준 상태가 꼬이지 않게)
+      if (liquify?.active || skinDrag?.kind === 'move') return;
+      history.undo();
+      sync();
+    },
     onCompare: (on) => renderer.setMode(on ? 'original' : 'edited'),
     onTool: () => sync(),
     onBrush: (px) => { brush.px = px; if (liquify) liquify.brushPx = px; },
