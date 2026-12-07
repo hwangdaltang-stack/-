@@ -5,6 +5,7 @@ import { Renderer } from './render/renderer';
 import { DisplacementField } from './render/displacement';
 import { History } from './history';
 import { LiquifyTool } from './tools/liquify';
+import { BrushOverlay, OFFSET_DEFAULT, brushPoint } from './ui/brushOverlay';
 import { clampCamera, fitCamera, pinchCamera, type Camera } from './view/camera';
 import { GestureRouter, type GestureHandlers } from './view/gestures';
 import type { Point, Size } from './types';
@@ -74,11 +75,23 @@ function start(gl: WebGL2RenderingContext, caps: import('./render/gl').GLCaps) {
 
   // ── 손가락 입력 ──
   let pinchStart: { cam: Camera; a: Point; b: Point } | null = null;
+  const settings = { offsetPx: OFFSET_DEFAULT };
+  const overlay = new BrushOverlay(app);
+  let strokeOffset = 0;
+  const brushAt = (finger: Point) => {
+    const b = brushPoint(finger, strokeOffset, viewSize());
+    if (liquify) overlay.show(finger, b, liquify.brushPx);
+    return b;
+  };
   const stroke = {
-    start: (p: Point) => liquify?.begin(p, camera),
-    move: (p: Point) => liquify?.move(p, camera),
-    end: () => liquify?.end(),
-    cancel: () => liquify?.cancel(),
+    start: (p: Point) => {
+      if (!liquify) return;
+      strokeOffset = settings.offsetPx; // 획 동안 간격 고정
+      liquify.begin(brushAt(p), camera);
+    },
+    move: (p: Point) => liquify?.move(brushAt(p), camera),
+    end: () => { overlay.hide(); liquify?.end(); },
+    cancel: () => { overlay.hide(); liquify?.cancel(); },
   };
   const handlers: GestureHandlers = {
     strokeStart: (p) => stroke.start(p),
@@ -89,6 +102,7 @@ function start(gl: WebGL2RenderingContext, caps: import('./render/gl').GLCaps) {
     pinchMove: (a, b) => {
       if (!pinchStart || !photo) return;
       setCamera(pinchCamera(pinchStart.cam, pinchStart.a, pinchStart.b, a, b, renderer.size, viewSize()));
+      overlay.showZoom(camera.scale);
     },
     pinchEnd: () => { pinchStart = null; },
   };
@@ -115,6 +129,7 @@ function start(gl: WebGL2RenderingContext, caps: import('./render/gl').GLCaps) {
     get field() { return field; },
     get liquify() { return liquify; },
     history,
+    settings,
     undo: () => history.undo(),
     setCamera(c: Camera) { setCamera(c); return camera; },
     async loadUrl(url: string) { await loadBlob(await (await fetch(url)).blob()); },

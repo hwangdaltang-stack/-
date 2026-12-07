@@ -22,7 +22,7 @@ async function setup(page: Page) {
   await openWithPhoto(page);
   // 400% 확대, 사진 (500,400)이 화면 (200,400)에 오도록
   await setCamera(page, { scale: 4, tx: 200 - 500 * 4, ty: 400 - 400 * 4 });
-  await page.evaluate(() => { const l = (window as any).__app.liquify; l.brushPx = 4; l.strength = 1; l.offsetPx = 0; });
+  await page.evaluate(() => { const l = (window as any).__app.liquify; l.brushPx = 4; l.strength = 1; (window as any).__app.settings.offsetPx = 0; });
 }
 
 test('400%, 붓 4px: 바뀐 곳은 모두 지나간 길에서 붓 반경(1px)+2px 안', async ({ page }) => {
