@@ -31,19 +31,19 @@ npm run build      # 배포용 dist/ 생성
 
 `npm run dev`/`build`는 처음에 얼굴 인식 모델(약 3.6MB)을 내려받아 `public/models/`에 둡니다.
 
-## 배포 (Cloudflare Pages)
+## 배포 (Cloudflare Workers)
 
-처음 한 번만 직접 연결합니다. 그다음부터는 GitHub에 올릴 때마다 자동 배포됩니다.
+처음 한 번만 직접 연결합니다. 그다음부터는 `main`에 올릴 때마다 자동 배포됩니다.
+배포 설정은 `wrangler.jsonc`에 있습니다 (빌드 결과 `dist/`를 정적 파일로 제공).
 
-1. https://dash.cloudflare.com 에 가입·로그인
-2. **Workers & Pages → Create → Pages → Connect to Git**
+1. https://dash.cloudflare.com → **Compute → Workers & Pages**
+2. **Create application → From Git repository**
 3. GitHub 연결 후 저장소 `hwangdaltang-stack/-` 선택
 4. 설정
-   - Production branch: `main`
-   - Framework preset: `None`
+   - Project name: `group-retouch`
    - Build command: `npm run build`
-   - Build output directory: `dist`
-5. **Save and Deploy** → 몇 분 뒤 `https://<프로젝트이름>.pages.dev` 주소가 생깁니다.
+   - Deploy command: `npx wrangler deploy`
+5. **Deploy** → 몇 분 뒤 `https://group-retouch.<계정>.workers.dev` 주소가 생깁니다.
 
 ## 1단계 확인 방법 (폰에서)
 
