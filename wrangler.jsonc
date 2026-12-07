@@ -1,6 +1,6 @@
 // Cloudflare Workers 배포 설정: 빌드 결과(dist)를 정적 파일로 제공
 {
-  "name": "group-retouch",
+  "name": "hwajang",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",

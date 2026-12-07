@@ -40,10 +40,10 @@ npm run build      # 배포용 dist/ 생성
 2. **Create application → From Git repository**
 3. GitHub 연결 후 저장소 `hwangdaltang-stack/-` 선택
 4. 설정
-   - Project name: `group-retouch`
+   - Project name: `hwajang`
    - Build command: `npm run build`
    - Deploy command: `npx wrangler deploy`
-5. **Deploy** → 몇 분 뒤 `https://group-retouch.<계정>.workers.dev` 주소가 생깁니다.
+5. **Deploy** → 몇 분 뒤 `https://hwajang.<계정>.workers.dev` 주소가 생깁니다.
 
 ## 1단계 확인 방법 (폰에서)
 
