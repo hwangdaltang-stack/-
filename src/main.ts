@@ -5,6 +5,8 @@ import { Renderer } from './render/renderer';
 import { DisplacementField } from './render/displacement';
 import { History } from './history';
 import { LiquifyTool } from './tools/liquify';
+import { SkinLayer } from './render/skinLayer';
+import { SkinTool } from './tools/skin';
 import { BrushOverlay, OFFSET_DEFAULT, brushPoint } from './ui/brushOverlay';
 import { clampCamera, fitCamera, pinchCamera, type Camera } from './view/camera';
 import { GestureRouter, type GestureHandlers } from './view/gestures';
@@ -45,6 +47,8 @@ function start(gl: WebGL2RenderingContext, caps: import('./render/gl').GLCaps) {
   let field: DisplacementField | null = null;
   const history = new History();
   let liquify: LiquifyTool | null = null;
+  let skinLayer: SkinLayer | null = null;
+  let skin: SkinTool | null = null;
 
   const viewSize = (): Size => ({ w: canvas.clientWidth, h: canvas.clientHeight });
 
@@ -67,6 +71,10 @@ function start(gl: WebGL2RenderingContext, caps: import('./render/gl').GLCaps) {
     field = new DisplacementField(gl, renderer.size, caps);
     renderer.setDispTexture(field.texture);
     history.clear();
+    skinLayer?.dispose();
+    skinLayer = new SkinLayer(gl, renderer.photoTexture!, renderer.size);
+    renderer.setSkinTexture(skinLayer.texture);
+    skin = new SkinTool(skinLayer, history, () => renderer.requestRender());
     const prev = liquify;
     liquify = new LiquifyTool(field, history, () => renderer.requestRender());
     if (prev) { liquify.brushPx = prev.brushPx; liquify.strength = prev.strength; }
@@ -128,6 +136,9 @@ function start(gl: WebGL2RenderingContext, caps: import('./render/gl').GLCaps) {
     get camera() { return camera; },
     get field() { return field; },
     get liquify() { return liquify; },
+    get skin() { return skin; },
+    get skinLayer() { return skinLayer; },
+    get photo() { return photo; },
     history,
     settings,
     undo: () => history.undo(),

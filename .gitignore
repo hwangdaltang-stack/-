@@ -3,3 +3,6 @@ dist
 test-results
 playwright-report
 .superpowers
+public/mediapipe
+public/models
+tests/fixtures/.cache
