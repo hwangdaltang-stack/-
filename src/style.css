@@ -1,0 +1,9 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #121214; color: #f2f2f2;
+  font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#app { position: fixed; inset: 0; }
+canvas#view { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+.error { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: 32px; text-align: center; font-size: 17px; line-height: 1.5; background: #121214; z-index: 100; }
