@@ -2,8 +2,9 @@ import './style.css';
 import { loadPhoto } from './image/load';
 import { createGL } from './render/gl';
 import { Renderer } from './render/renderer';
-import { clampCamera, fitCamera, type Camera } from './view/camera';
-import type { Size } from './types';
+import { clampCamera, fitCamera, pinchCamera, type Camera } from './view/camera';
+import { GestureRouter, type GestureHandlers } from './view/gestures';
+import type { Point, Size } from './types';
 
 const app = document.getElementById('app')!;
 
@@ -58,6 +59,42 @@ function start(gl: WebGL2RenderingContext, caps: import('./render/gl').GLCaps) {
     setCamera(fitCamera(renderer.size, viewSize()));
   }
 
+  // ── 손가락 입력 ──
+  let pinchStart: { cam: Camera; a: Point; b: Point } | null = null;
+  const stroke = {
+    start: (_p: Point) => {},
+    move: (_p: Point) => {},
+    end: () => {},
+    cancel: () => {},
+  };
+  const handlers: GestureHandlers = {
+    strokeStart: (p) => stroke.start(p),
+    strokeMove: (p) => stroke.move(p),
+    strokeEnd: () => stroke.end(),
+    strokeCancel: () => stroke.cancel(),
+    pinchStart: (a, b) => { pinchStart = { cam: camera, a, b }; },
+    pinchMove: (a, b) => {
+      if (!pinchStart || !photo) return;
+      setCamera(pinchCamera(pinchStart.cam, pinchStart.a, pinchStart.b, a, b, renderer.size, viewSize()));
+    },
+    pinchEnd: () => { pinchStart = null; },
+  };
+  const router = new GestureRouter(handlers);
+  const local = (e: PointerEvent): Point => {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    router.down(e.pointerId, local(e));
+  });
+  canvas.addEventListener('pointermove', (e) => router.move(e.pointerId, local(e)));
+  canvas.addEventListener('pointerup', (e) => router.up(e.pointerId));
+  canvas.addEventListener('pointercancel', (e) => router.cancel(e.pointerId));
+  // iOS Safari 페이지 확대 제스처 막기
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+
   // 테스트·디버그용 읽기 훅
   (window as unknown as { __app: unknown }).__app = {
     renderer,
@@ -65,5 +102,6 @@ function start(gl: WebGL2RenderingContext, caps: import('./render/gl').GLCaps) {
     setCamera(c: Camera) { setCamera(c); return camera; },
     async loadUrl(url: string) { await loadBlob(await (await fetch(url)).blob()); },
     loadBlob,
+    stroke,
   };
 }
