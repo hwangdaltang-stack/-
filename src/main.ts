@@ -3,6 +3,8 @@ import { loadPhoto } from './image/load';
 import { createGL } from './render/gl';
 import { Renderer } from './render/renderer';
 import { DisplacementField } from './render/displacement';
+import { History } from './history';
+import { LiquifyTool } from './tools/liquify';
 import { clampCamera, fitCamera, pinchCamera, type Camera } from './view/camera';
 import { GestureRouter, type GestureHandlers } from './view/gestures';
 import type { Point, Size } from './types';
@@ -40,6 +42,8 @@ function start(gl: WebGL2RenderingContext, caps: import('./render/gl').GLCaps) {
   let camera: Camera = { scale: 1, tx: 0, ty: 0 };
   let photo: HTMLCanvasElement | null = null;
   let field: DisplacementField | null = null;
+  const history = new History();
+  let liquify: LiquifyTool | null = null;
 
   const viewSize = (): Size => ({ w: canvas.clientWidth, h: canvas.clientHeight });
 
@@ -61,16 +65,20 @@ function start(gl: WebGL2RenderingContext, caps: import('./render/gl').GLCaps) {
     field?.dispose();
     field = new DisplacementField(gl, renderer.size, caps);
     renderer.setDispTexture(field.texture);
+    history.clear();
+    const prev = liquify;
+    liquify = new LiquifyTool(field, history, () => renderer.requestRender());
+    if (prev) { liquify.brushPx = prev.brushPx; liquify.strength = prev.strength; }
     setCamera(fitCamera(renderer.size, viewSize()));
   }
 
   // ── 손가락 입력 ──
   let pinchStart: { cam: Camera; a: Point; b: Point } | null = null;
   const stroke = {
-    start: (_p: Point) => {},
-    move: (_p: Point) => {},
-    end: () => {},
-    cancel: () => {},
+    start: (p: Point) => liquify?.begin(p, camera),
+    move: (p: Point) => liquify?.move(p, camera),
+    end: () => liquify?.end(),
+    cancel: () => liquify?.cancel(),
   };
   const handlers: GestureHandlers = {
     strokeStart: (p) => stroke.start(p),
@@ -105,6 +113,9 @@ function start(gl: WebGL2RenderingContext, caps: import('./render/gl').GLCaps) {
     renderer,
     get camera() { return camera; },
     get field() { return field; },
+    get liquify() { return liquify; },
+    history,
+    undo: () => history.undo(),
     setCamera(c: Camera) { setCamera(c); return camera; },
     async loadUrl(url: string) { await loadBlob(await (await fetch(url)).blob()); },
     loadBlob,
