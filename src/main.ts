@@ -2,6 +2,7 @@ import './style.css';
 import { loadPhoto } from './image/load';
 import { createGL } from './render/gl';
 import { Renderer } from './render/renderer';
+import { DisplacementField } from './render/displacement';
 import { clampCamera, fitCamera, pinchCamera, type Camera } from './view/camera';
 import { GestureRouter, type GestureHandlers } from './view/gestures';
 import type { Point, Size } from './types';
@@ -38,6 +39,7 @@ function start(gl: WebGL2RenderingContext, caps: import('./render/gl').GLCaps) {
   const renderer = new Renderer(gl, caps);
   let camera: Camera = { scale: 1, tx: 0, ty: 0 };
   let photo: HTMLCanvasElement | null = null;
+  let field: DisplacementField | null = null;
 
   const viewSize = (): Size => ({ w: canvas.clientWidth, h: canvas.clientHeight });
 
@@ -56,6 +58,9 @@ function start(gl: WebGL2RenderingContext, caps: import('./render/gl').GLCaps) {
   async function loadBlob(blob: Blob) {
     photo = await loadPhoto(blob);
     renderer.setPhoto(photo);
+    field?.dispose();
+    field = new DisplacementField(gl, renderer.size, caps);
+    renderer.setDispTexture(field.texture);
     setCamera(fitCamera(renderer.size, viewSize()));
   }
 
@@ -99,6 +104,7 @@ function start(gl: WebGL2RenderingContext, caps: import('./render/gl').GLCaps) {
   (window as unknown as { __app: unknown }).__app = {
     renderer,
     get camera() { return camera; },
+    get field() { return field; },
     setCamera(c: Camera) { setCamera(c); return camera; },
     async loadUrl(url: string) { await loadBlob(await (await fetch(url)).blob()); },
     loadBlob,
