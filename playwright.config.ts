@@ -13,7 +13,8 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.PW_CHROMIUM ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] },
   },
   webServer: {
-    command: 'npx vite --port 5173 --strictPort',
+    // PW_PREVIEW=1 이면 배포용 빌드(dist)로 시험 (빌드에 시험 사진을 복사해 둬야 함)
+    command: process.env.PW_PREVIEW ? 'npx vite preview --port 5173 --strictPort' : 'npx vite --port 5173 --strictPort',
     url: 'http://localhost:5173',
     reuseExistingServer: true,
   },
